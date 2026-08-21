@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- skill:chrome -->
+<style>
+/* Credit line — bottom-right */
+.design-ui-credit {
+  position: fixed;
+  bottom: 12px;
+  right: 12px;
+  font: 11px/1 system-ui, sans-serif;
+  color: rgba(128,128,128,0.5);
+  pointer-events: none;
+  z-index: 2147483647;
+  transition: opacity 0.4s ease;
+  user-select: none;
+  letter-spacing: 0.02em;
+}
+
+/* Hide chrome on touch devices */
+@media (hover: none) {
+  .design-ui-credit { display: none; }
+}
+
+/* Print fixes */
+@media print {
+  * {
+    transition: none !important;
+    animation: none !important;
+    box-shadow: none !important;
+  }
+  body {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .design-ui-credit { display: none !important; }
+}
+
+</style>
+<script>
+(function () {
+    // Design-ui pages are single compositions, so the whole body is editable.
+    function markEditable() {
+        document.body.classList.add('artifact-editable');
+    }
+
+    // Credit badge with idle-fade. Hover devices only.
+    function initChromeUI() {
+        if (!matchMedia('(hover: hover)').matches) return;
+
+        var credit = document.createElement('div');
+        credit.className = 'design-ui-credit';
+        credit.setAttribute('aria-hidden', 'true');
+        credit.innerHTML = '\u{1F49C} by ClickUp Brain';
+        document.body.appendChild(credit);
+
+        var timer = null;
+        var fade = function (out) { credit.style.opacity = out ? '0' : ''; };
+        fade(true);
+        var show = function () {
+            fade(false);
+            clearTimeout(timer);
+            timer = setTimeout(function () { fade(true); }, 3000);
+        };
+        document.addEventListener('mousemove', show);
+        show();
+    }
+
+    function init() {
+        markEditable();
+        initChromeUI();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
+
+</script>
+<!-- /skill:chrome -->
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
+<title>Overtime Sheet</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',system-ui,sans-serif;background:oklch(96% 0.005 155);color:oklch(15% 0.01 155);font-size:14px;min-height:100vh;min-height:100dvh}
+.app{max-width:480px;margin:0 auto;min-height:100vh;background:oklch(99% 0.003 155);display:flex;flex-direction:column}
+.app-header{background:oklch(32% 0.08 155);color:white;padding:16px 20px;text-align:center;position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:center}
+.app-header-text{flex:1}
+.app-header h1{font-size:0.85rem;font-weight:600;margin-bottom:2px}
+.app-header p{font-size:0.7rem;opacity:0.8}
+.settings-toggle{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:oklch(38% 0.06 155);border:none;color:white;transition:background 0.15s;position:absolute;right:16px}
+.settings-toggle:active{background:oklch(45% 0.06 155)}
+.app-body{flex:1;padding:16px;display:flex;flex-direction:column;gap:14px;padding-bottom:90px}
+.field-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.field-row.two{grid-template-columns:1fr 1fr}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:0.68rem;font-weight:600;color:oklch(50% 0.01 155);text-transform:uppercase;letter-spacing:0.04em}
+.field input,.field select{padding:10px 12px;border:1px solid oklch(85% 0.01 155);border-radius:8px;font-size:0.85rem;background:oklch(98% 0.003 155);width:100%;font-family:inherit;transition:border-color 0.15s,box-shadow 0.15s}
+.field input:focus,.field select:focus{outline:none;border-color:oklch(32% 0.08 155);background:oklch(99% 0.003 155);box-shadow:0 0 0 3px oklch(32% 0.08 155 / 0.1)}
+.field input[readonly]{background:oklch(95% 0.03 155);border-color:oklch(85% 0.05 155);color:oklch(32% 0.08 155);font-weight:600}
+.field input.auto-synced{background:oklch(95% 0.02 200);border-color:oklch(85% 0.04 200);color:oklch(35% 0.06 200)}
+.settings-panel{background:oklch(97% 0.04 80);border:1px solid oklch(88% 0.08 80);border-radius:10px;padding:14px;font-size:0.8rem;line-height:1.5;display:none}
+.settings-panel.show{display:block}
+.settings-panel strong{color:oklch(40% 0.12 30)}
+.settings-panel input{margin-top:8px;width:100%;padding:10px 12px;border:1px solid oklch(85% 0.01 155);border-radius:8px;font-size:0.8rem;font-family:monospace}
+.settings-panel input:focus{outline:none;border-color:oklch(32% 0.08 155)}
+.settings-panel .settings-actions{display:flex;gap:8px;margin-top:8px}
+.settings-panel .setup-save{background:oklch(32% 0.08 155);color:white;border:none;padding:10px 16px;border-radius:8px;font-size:0.78rem;font-weight:600;cursor:pointer;flex:1;font-family:inherit}
+.settings-panel .setup-close{background:oklch(95% 0.005 155);color:oklch(40% 0.01 155);border:1px solid oklch(85% 0.01 155);padding:10px 16px;border-radius:8px;font-size:0.78rem;font-weight:600;cursor:pointer;font-family:inherit}
+.settings-panel .url-status{margin-top:6px;font-size:0.7rem;color:oklch(45% 0.08 155);font-weight:600}
+.settings-panel .url-status.connected{color:oklch(38% 0.1 155)}
+.settings-panel .url-status.disconnected{color:oklch(45% 0.12 25)}
+.status-bar{padding:8px 14px;border-radius:8px;font-size:0.75rem;font-weight:600;text-align:center;display:none}
+.status-bar.success{display:block;background:oklch(95% 0.04 155);color:oklch(32% 0.08 155);border:1px solid oklch(85% 0.06 155)}
+.status-bar.error{display:block;background:oklch(95% 0.04 25);color:oklch(40% 0.12 25);border:1px solid oklch(85% 0.06 25)}
+.status-bar.loading{display:block;background:oklch(95% 0.03 240);color:oklch(38% 0.1 240);border:1px solid oklch(85% 0.05 240)}
+.auto-day-display{background:oklch(95% 0.03 155);border:1px solid oklch(85% 0.05 155);border-radius:10px;padding:12px 14px;display:flex;align-items:center;gap:12px}
+.auto-day-display .day-num{width:40px;height:40px;background:oklch(32% 0.08 155);color:white;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:700;flex-shrink:0}
+.auto-day-display .day-info{flex:1}
+.auto-day-display .day-info .day-label{font-size:0.68rem;font-weight:600;color:oklch(50% 0.01 155);text-transform:uppercase;letter-spacing:0.04em}
+.auto-day-display .day-info .day-date{font-size:0.85rem;font-weight:600;color:oklch(25% 0.02 155);margin-top:2px}
+.auto-day-display .day-override{font-size:0.65rem;color:oklch(50% 0.06 155);cursor:pointer;text-decoration:underline;padding:4px 8px;border-radius:4px;transition:background 0.15s}
+.auto-day-display .day-override:active{background:oklch(90% 0.03 155)}
+.day-manual-input{display:none;align-items:center;gap:8px}
+.day-manual-input.show{display:flex}
+.day-manual-input input{width:60px;text-align:center}
+.day-manual-input .day-auto-btn{font-size:0.68rem;color:oklch(32% 0.08 155);cursor:pointer;text-decoration:underline;white-space:nowrap}
+.gps-sync-badge{display:inline-flex;align-items:center;gap:3px;font-size:0.6rem;color:oklch(40% 0.06 200);background:oklch(95% 0.02 200);padding:2px 6px;border-radius:4px;margin-top:2px;font-weight:500}
+.gps-sync-badge svg{width:10px;height:10px}
+.entries-header{display:flex;align-items:center;justify-content:space-between;margin-top:8px;flex-wrap:wrap;gap:6px}
+.entries-title{font-size:0.85rem;font-weight:700}
+.entries-count{font-size:0.7rem;color:oklch(55% 0.01 155);font-weight:500}
+.total-ot{font-size:0.75rem;font-weight:700;color:oklch(32% 0.08 155);background:oklch(95% 0.03 155);padding:4px 10px;border-radius:6px}
+.entries-list{display:flex;flex-direction:column;gap:8px}
+.entry-card{background:oklch(98% 0.005 155);border:1px solid oklch(90% 0.01 155);border-radius:10px;padding:12px 14px;display:flex;align-items:center;gap:12px;transition:transform 0.1s}
+.entry-card:active{transform:scale(0.99)}
+.entry-day{width:28px;height:28px;background:oklch(32% 0.08 155);color:white;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;flex-shrink:0}
+.entry-info{flex:1;min-width:0}
+.entry-info-top{font-size:0.8rem;font-weight:600;margin-bottom:2px}
+.entry-info-bottom{font-size:0.7rem;color:oklch(50% 0.01 155)}
+.entry-hours{font-size:0.85rem;font-weight:700;color:oklch(32% 0.08 155);margin-right:4px}
+.entry-actions{display:flex;gap:4px;flex-shrink:0}
+.entry-action-btn{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:none;background:transparent;color:oklch(65% 0.01 155);transition:background 0.15s,color 0.15s}
+.entry-action-btn:hover{background:oklch(93% 0.01 155);color:oklch(40% 0.02 155)}
+.entry-action-btn.delete:hover{background:oklch(95% 0.04 25);color:oklch(45% 0.15 25)}
+.entry-action-btn.edit:hover{background:oklch(95% 0.04 240);color:oklch(40% 0.12 240)}
+.add-btn{background:oklch(32% 0.08 155);color:white;border:none;padding:13px;border-radius:10px;font-size:0.85rem;font-weight:600;cursor:pointer;width:100%;font-family:inherit;margin-top:4px;transition:transform 0.1s,background 0.15s}
+.add-btn:active{transform:scale(0.98);background:oklch(25% 0.07 155)}
+.add-btn:disabled{background:oklch(60% 0.02 155);cursor:not-allowed}
+.add-btn.editing{background:oklch(40% 0.12 240)}
+.add-btn.editing:active{background:oklch(35% 0.1 240)}
+.cancel-edit-btn{background:oklch(95% 0.005 155);color:oklch(40% 0.01 155);border:1px solid oklch(85% 0.01 155);padding:10px;border-radius:8px;font-size:0.78rem;font-weight:600;cursor:pointer;width:100%;font-family:inherit;margin-top:4px;transition:transform 0.1s}
+.cancel-edit-btn:active{transform:scale(0.98)}
+.bottom-bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:oklch(99% 0.003 155);border-top:1px solid oklch(90% 0.01 155);padding:12px 16px;display:flex;gap:8px;z-index:10}
+.bottom-btn{flex:1;padding:12px;border-radius:8px;font-size:0.7rem;font-weight:600;cursor:pointer;text-align:center;border:none;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:4px;transition:transform 0.1s}
+.bottom-btn.primary{background:oklch(32% 0.08 155);color:white}
+.bottom-btn.primary:active{background:oklch(25% 0.07 155);transform:scale(0.98)}
+.bottom-btn.secondary{background:oklch(95% 0.005 155);color:oklch(30% 0.01 155);border:1px solid oklch(85% 0.01 155)}
+.bottom-btn.secondary:active{transform:scale(0.98)}
+.bottom-btn.drive{background:oklch(95% 0.03 240);color:oklch(35% 0.1 240);border:1px solid oklch(85% 0.05 240)}
+.bottom-btn.drive:active{background:oklch(38% 0.1 240);color:white;transform:scale(0.98)}
+.bottom-btn.danger{background:oklch(96% 0.03 25);color:oklch(45% 0.14 25);border:1px solid oklch(88% 0.05 25)}
+.bottom-btn.danger:active{background:oklch(50% 0.16 25);color:white;transform:scale(0.98)}
+.ot-hint{font-size:0.65rem;color:oklch(55% 0.01 155);font-style:italic;margin-top:2px}
+hr{border:none;border-top:1px solid oklch(92% 0.005 155);margin:4px 0}
+.editing-banner{background:oklch(95% 0.03 240);border:1px solid oklch(85% 0.06 240);border-radius:8px;padding:8px 14px;font-size:0.75rem;font-weight:600;color:oklch(38% 0.1 240);text-align:center;display:none}
+.editing-banner.show{display:block}
+
+@media print{
+  body{background:white;font-size:11px}
+  .app{max-width:none;margin:0}
+  .app-header,.app-body,.bottom-bar{display:none!important}
+  .print-sheet{display:block!important}
+}
+.print-sheet{display:none;padding:10mm;font-family:'Inter',sans-serif}
+.print-sheet .sheet-header{text-align:center;margin-bottom:16px}
+.print-sheet .sheet-header h2{font-size:13px;font-weight:600;margin-bottom:2px}
+.print-sheet .sheet-header p{font-size:11px}
+.print-sheet .sheet-meta{display:flex;justify-content:space-between;margin-bottom:12px;font-size:11px}
+.print-sheet table{width:100%;border-collapse:collapse;font-size:10px}
+.print-sheet th,.print-sheet td{border:1px solid #000;padding:5px 6px;text-align:left}
+.print-sheet th{font-weight:600;background:#f0f0f0;font-size:9px;text-transform:uppercase}
+.print-sheet td{height:22px}
+.print-sheet .total-row td{font-weight:700;background:#f8f8f8}
+@page{size:A4 landscape;margin:10mm}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="app-header">
+    <div class="app-header-text">
+      <h1>Consulate General of the United Arab Emirates</h1>
+      <p>Hong Kong SAR · Overtime Sheet (Online)</p>
+    </div>
+    <button class="settings-toggle" onclick="toggleSettings()" title="Settings">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+    </button>
+  </div>
+  <div class="app-body">
+    <div class="settings-panel" id="settings-panel">
+      <strong>⚙️ Script URL</strong>
+      <div class="url-status" id="url-status">Not connected</div>
+      <input type="text" id="f-script-url" placeholder="https://script.google.com/macros/s/xxxxx/exec" value="">
+      <div class="settings-actions">
+        <button class="setup-save" onclick="saveScriptUrl()">Save URL</button>
+        <button class="setup-close" onclick="toggleSettings()">Close</button>
+      </div>
+    </div>
+
+    <div class="status-bar" id="status-bar"></div>
+    <div class="editing-banner" id="editing-banner">✏️ Editing entry for Day <span id="editing-day"></span></div>
+
+    <div class="field-row two">
+      <div class="field"><label>Name</label><input type="text" id="f-name" placeholder="Driver name"></div>
+      <div class="field"><label>Month</label><input type="month" id="f-month" value="2026-08"></div>
+    </div>
+    <div class="field-row two">
+      <div class="field"><label>Position</label><input type="text" id="f-position" value="Driver" placeholder="Position"></div>
+      <div class="field"><label>Checked by</label><input type="text" id="f-checked" placeholder="Supervisor initials"></div>
+    </div>
+
+    <hr>
+
+    <div class="auto-day-display" id="auto-day-display">
+      <div class="day-num" id="auto-day-num"></div>
+      <div class="day-info">
+        <div class="day-label">Today's Entry</div>
+        <div class="day-date" id="auto-day-date"></div>
+      </div>
+      <span class="day-override" onclick="showManualDay()">Change</span>
+    </div>
+    <div class="day-manual-input" id="day-manual-input">
+      <div class="field" style="flex:1"><label>Day (Manual)</label><input type="number" id="f-day" min="1" max="31" placeholder="1"></div>
+      <span class="day-auto-btn" onclick="useAutoDay()">↩ Use today</span>
+    </div>
+
+    <div class="field-row two">
+      <div class="field"><label>Car No.</label><input type="text" id="f-car" placeholder="ZF5138"></div>
+      <div class="field"><label>Nature of Work</label><input type="text" id="f-nature" placeholder="Head of mission"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Hours From</label><input type="time" id="f-from" value="09:00" onchange="onHoursChange()"></div>
+      <div class="field"><label>Hours To</label><input type="time" id="f-to" value="21:00" onchange="onHoursChange()"></div>
+      <div class="field"><label>O.T. Hours</label><input type="number" id="f-ot" readonly><div class="ot-hint">Auto-calculated</div></div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>GPS From</label>
+        <input type="time" id="f-gps-from" value="09:00" onchange="calcGpsOT()" class="auto-synced">
+        <div class="gps-sync-badge" id="gps-sync-from"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg> Synced</div>
+      </div>
+      <div class="field">
+        <label>GPS To</label>
+        <input type="time" id="f-gps-to" value="21:00" onchange="calcGpsOT()" class="auto-synced">
+        <div class="gps-sync-badge" id="gps-sync-to"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg> Synced</div>
+      </div>
+      <div class="field"><label>GPS O.T.</label><input type="number" id="f-gps-ot" readonly><div class="ot-hint">Auto-calculated</div></div>
+    </div>
+
+    <button class="add-btn" id="add-btn" onclick="submitEntry()">Submit Entry</button>
+    <button class="cancel-edit-btn" id="cancel-edit-btn" style="display:none" onclick="cancelEdit()">Cancel Edit</button>
+
+    <div class="entries-header">
+      <span class="entries-title">My Entries</span>
+      <span class="total-ot" id="total-ot">Total OT: 0h</span>
+      <span class="entries-count" id="entries-count">0</span>
+    </div>
+    <div class="entries-list" id="entries-list"></div>
+  </div>
+</div>
+
+<div class="bottom-bar">
+  <button class="bottom-btn danger" onclick="resetMonth()">🗑 Reset</button>
+  <button class="bottom-btn primary" onclick="printSheet()">Print</button>
+  <button class="bottom-btn drive" onclick="saveToDrive()">☁ Drive</button>
+</div>
+
+<div class="print-sheet" id="print-sheet">
+  <div class="sheet-header">
+    <h2>Consulate General of the United Arab Emirates</h2>
+    <p>Hong Kong SAR</p>
+    <p><strong>OVERTIME SHEET</strong></p>
+  </div>
+  <div class="sheet-meta">
+    <span>Name: <span id="p-name"></span></span>
+    <span>Position: <span id="p-position"></span></span>
+    <span>Month Of: <span id="p-month"></span></span>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th rowspan="2" style="width:30px">#</th>
+        <th rowspan="2" style="width:30px">Day</th>
+        <th rowspan="2">Car No.</th>
+        <th colspan="2">Hours</th>
+        <th rowspan="2">Hours of O.T.</th>
+        <th rowspan="2">Nature of Work</th>
+        <th colspan="2">GPS Record</th>
+        <th rowspan="2">Hours of O.T.</th>
+        <th rowspan="2">Checked by</th>
+      </tr>
+      <tr><th>From</th><th>To</th><th>From</th><th>To</th></tr>
+    </thead>
+    <tbody id="p-tbody"></tbody>
+  </table>
+</div>
+
+<script>
+const LOCAL_KEY='ot_online_data';
+let localEntries=[];
+let scriptUrl='';
+let useAutomatic=true;
+let gpsSyncFrom=true;
+let gpsSyncTo=true;
+let editingIndex=-1;
+
+function getTodayDay(){return new Date().getDate()}
+function getTodayFormatted(){
+  return new Date().toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'short',year:'numeric'});
+}
+function updateAutoDayDisplay(){
+  document.getElementById('auto-day-num').textContent=getTodayDay();
+  document.getElementById('auto-day-date').textContent=getTodayFormatted();
+}
+function showManualDay(){
+  document.getElementById('auto-day-display').style.display='none';
+  document.getElementById('day-manual-input').classList.add('show');
+  useAutomatic=false;
+  document.getElementById('f-day').value=getTodayDay();
+  document.getElementById('f-day').focus();
+}
+function useAutoDay(){
+  document.getElementById('auto-day-display').style.display='flex';
+  document.getElementById('day-manual-input').classList.remove('show');
+  useAutomatic=true;
+}
+function onHoursChange(){
+  const fromVal=document.getElementById('f-from').value;
+  const toVal=document.getElementById('f-to').value;
+  if(gpsSyncFrom){document.getElementById('f-gps-from').value=fromVal;document.getElementById('f-gps-from').classList.add('auto-synced');document.getElementById('gps-sync-from').style.display='inline-flex';}
+  if(gpsSyncTo){document.getElementById('f-gps-to').value=toVal;document.getElementById('f-gps-to').classList.add('auto-synced');document.getElementById('gps-sync-to').style.display='inline-flex';}
+  calcOT();calcGpsOT();
+}
+document.addEventListener('DOMContentLoaded',function(){
+  document.getElementById('f-gps-from').addEventListener('input',function(){
+    if(this.value!==document.getElementById('f-from').value){gpsSyncFrom=false;this.classList.remove('auto-synced');document.getElementById('gps-sync-from').style.display='none';}
+  });
+  document.getElementById('f-gps-to').addEventListener('input',function(){
+    if(this.value!==document.getElementById('f-to').value){gpsSyncTo=false;this.classList.remove('auto-synced');document.getElementById('gps-sync-to').style.display='none';}
+  });
+});
+
+try{
+  const saved=JSON.parse(localStorage.getItem(LOCAL_KEY)||'{}');
+  scriptUrl=saved.scriptUrl||'';
+  localEntries=saved.entries||[];
+  if(saved.name)document.getElementById('f-name').value=saved.name;
+  if(saved.position)document.getElementById('f-position').value=saved.position;
+  if(saved.month)document.getElementById('f-month').value=saved.month;
+  if(saved.checked)document.getElementById('f-checked').value=saved.checked;
+}catch(e){}
+if(scriptUrl){
+  document.getElementById('f-script-url').value=scriptUrl;
+}
+updateUrlStatus();
+
+function toggleSettings(){
+  const panel=document.getElementById('settings-panel');
+  panel.classList.toggle('show');
+}
+
+function updateUrlStatus(){
+  const el=document.getElementById('url-status');
+  if(scriptUrl){
+    el.textContent='✓ Connected';
+    el.className='url-status connected';
+  } else {
+    el.textContent='⚠ Not connected';
+    el.className='url-status disconnected';
+    // Auto-show settings if no URL
+    document.getElementById('settings-panel').classList.add('show');
+  }
+}
+
+function saveLocal(){
+  localStorage.setItem(LOCAL_KEY,JSON.stringify({
+    scriptUrl,entries:localEntries,
+    name:document.getElementById('f-name').value,
+    position:document.getElementById('f-position').value,
+    month:document.getElementById('f-month').value,
+    checked:document.getElementById('f-checked').value
+  }));
+}
+function saveScriptUrl(){
+  const url=document.getElementById('f-script-url').value.trim();
+  if(!url||!url.startsWith('https://script.google.com')){alert('Please paste a valid Google Apps Script URL');return}
+  scriptUrl=url;saveLocal();updateUrlStatus();
+  document.getElementById('settings-panel').classList.remove('show');
+  showStatus('success','Script URL saved!');
+  setTimeout(()=>hideStatus(),3000);
+}
+function showStatus(type,msg){const el=document.getElementById('status-bar');el.className='status-bar '+type;el.textContent=msg}
+function hideStatus(){document.getElementById('status-bar').className='status-bar'}
+
+function calcSharpHours(fromId,toId,outputId){
+  const from=document.getElementById(fromId).value;
+  const to=document.getElementById(toId).value;
+  if(!from||!to){document.getElementById(outputId).value='';return}
+  const[fh,fm]=from.split(':').map(Number);
+  const[th,tm]=to.split(':').map(Number);
+  let mins=(th*60+tm)-(fh*60+fm);
+  if(mins<0)mins+=1440;
+  document.getElementById(outputId).value=Math.floor(mins/60);
+}
+function calcOT(){calcSharpHours('f-from','f-to','f-ot')}
+function calcGpsOT(){calcSharpHours('f-gps-from','f-gps-to','f-gps-ot')}
+calcOT();calcGpsOT();
+
+function getEntryDay(){
+  if(useAutomatic)return getTodayDay().toString();
+  return document.getElementById('f-day').value;
+}
+
+function startEdit(idx){
+  const entry=localEntries[idx];if(!entry)return;
+  editingIndex=idx;
+  showManualDay();
+  document.getElementById('f-day').value=entry.day;
+  document.getElementById('f-car').value=entry.car||'';
+  document.getElementById('f-nature').value=entry.nature||'';
+  document.getElementById('f-from').value=entry.from||'09:00';
+  document.getElementById('f-to').value=entry.to||'21:00';
+  document.getElementById('f-gps-from').value=entry.gpsFrom||'09:00';
+  document.getElementById('f-gps-to').value=entry.gpsTo||'21:00';
+  gpsSyncFrom=(entry.from===entry.gpsFrom);gpsSyncTo=(entry.to===entry.gpsTo);
+  if(!gpsSyncFrom){document.getElementById('f-gps-from').classList.remove('auto-synced');document.getElementById('gps-sync-from').style.display='none';}
+  if(!gpsSyncTo){document.getElementById('f-gps-to').classList.remove('auto-synced');document.getElementById('gps-sync-to').style.display='none';}
+  calcOT();calcGpsOT();
+  const btn=document.getElementById('add-btn');btn.textContent='Save Changes';btn.classList.add('editing');
+  document.getElementById('cancel-edit-btn').style.display='block';
+  document.getElementById('editing-banner').classList.add('show');
+  document.getElementById('editing-day').textContent=entry.day;
+  document.querySelector('.app-body').scrollTo({top:0,behavior:'smooth'});
+}
+
+function cancelEdit(){
+  editingIndex=-1;
+  const btn=document.getElementById('add-btn');btn.textContent='Submit Entry';btn.classList.remove('editing');
+  document.getElementById('cancel-edit-btn').style.display='none';
+  document.getElementById('editing-banner').classList.remove('show');
+  useAutoDay();
+  document.getElementById('f-car').value='';document.getElementById('f-nature').value='';
+  document.getElementById('f-from').value='09:00';document.getElementById('f-to').value='21:00';
+  document.getElementById('f-gps-from').value='09:00';document.getElementById('f-gps-to').value='21:00';
+  gpsSyncFrom=true;gpsSyncTo=true;
+  document.getElementById('f-gps-from').classList.add('auto-synced');document.getElementById('f-gps-to').classList.add('auto-synced');
+  document.getElementById('gps-sync-from').style.display='inline-flex';document.getElementById('gps-sync-to').style.display='inline-flex';
+  calcOT();calcGpsOT();
+}
+
+function deleteEntry(idx){
+  const entry=localEntries[idx];if(!entry)return;
+  if(!confirm('Delete entry for Day '+entry.day+'?'))return;
+  localEntries.splice(idx,1);saveLocal();renderEntries();
+  showStatus('success','Entry deleted');setTimeout(()=>hideStatus(),2000);
+  if(editingIndex===idx)cancelEdit();
+  else if(editingIndex>idx)editingIndex--;
+}
+
+function resetMonth(){
+  if(!localEntries.length){showStatus('error','No entries to clear.');setTimeout(()=>hideStatus(),2000);return}
+  const name=document.getElementById('f-name').value||'this driver';
+  if(!confirm('Clear ALL '+localEntries.length+' entries for '+name+'?\n\nThis cannot be undone. Make sure you saved to Drive or printed first.'))return;
+  if(!confirm('Are you sure? This will permanently remove all local entries.'))return;
+  localEntries=[];saveLocal();renderEntries();cancelEdit();
+  showStatus('success','All entries cleared. Ready for a new month.');
+  setTimeout(()=>hideStatus(),4000);
+}
+
+function submitEntry(){
+  if(!scriptUrl){alert('Please set up your Script URL first (tap the ⚙️ gear icon).');toggleSettings();return}
+  const name=document.getElementById('f-name').value.trim();
+  const day=editingIndex>=0?document.getElementById('f-day').value:getEntryDay();
+  if(!name){alert('Please enter your name');return}
+  if(!day){alert('Please enter the day');return}
+
+  const entry={
+    name,position:document.getElementById('f-position').value,
+    month:document.getElementById('f-month').value,checked:document.getElementById('f-checked').value,
+    day,car:document.getElementById('f-car').value,
+    from:document.getElementById('f-from').value,to:document.getElementById('f-to').value,
+    ot:document.getElementById('f-ot').value,nature:document.getElementById('f-nature').value,
+    gpsFrom:document.getElementById('f-gps-from').value,gpsTo:document.getElementById('f-gps-to').value,
+    gpsOt:document.getElementById('f-gps-ot').value,timestamp:new Date().toISOString()
+  };
+
+  if(editingIndex>=0){
+    localEntries[editingIndex]=entry;
+    localEntries.sort((a,b)=>Number(a.day)-Number(b.day));
+    saveLocal();renderEntries();
+    showStatus('success','✓ Entry for Day '+day+' updated');cancelEdit();
+    setTimeout(()=>hideStatus(),3000);return;
+  }
+
+  const btn=document.getElementById('add-btn');btn.disabled=true;btn.textContent='Submitting...';
+  showStatus('loading','Sending to Google Sheet...');
+  fetch(scriptUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify(entry)
+  }).then(()=>{
+    localEntries.push(entry);localEntries.sort((a,b)=>Number(a.day)-Number(b.day));
+    saveLocal();renderEntries();
+    showStatus('success','✓ Entry for Day '+day+' submitted');
+    document.getElementById('f-nature').value='';
+    gpsSyncFrom=true;gpsSyncTo=true;
+    document.getElementById('f-gps-from').classList.add('auto-synced');document.getElementById('f-gps-to').classList.add('auto-synced');
+    document.getElementById('gps-sync-from').style.display='inline-flex';document.getElementById('gps-sync-to').style.display='inline-flex';
+    setTimeout(()=>hideStatus(),3000);
+  }).catch(err=>{showStatus('error','Failed to submit. Check your internet connection.');
+  }).finally(()=>{btn.disabled=false;btn.textContent='Submit Entry'});
+}
+
+function renderEntries(){
+  const list=document.getElementById('entries-list');
+  const count=document.getElementById('entries-count');
+  const totalEl=document.getElementById('total-ot');
+  count.textContent=localEntries.length+' entr'+(localEntries.length===1?'y':'ies');
+  const totalOT=localEntries.reduce((sum,e)=>sum+Number(e.ot||0),0);
+  totalEl.textContent='Total OT: '+totalOT+'h';
+  if(!localEntries.length){list.innerHTML='<div style="text-align:center;color:oklch(60% 0.01 155);padding:20px;font-size:0.8rem">No entries yet. Submit your first overtime entry above.</div>';return}
+  list.innerHTML=localEntries.map((e,i)=>`
+    <div class="entry-card">
+      <div class="entry-day">${e.day}</div>
+      <div class="entry-info">
+        <div class="entry-info-top">${e.car||'—'} · ${e.nature||'—'}</div>
+        <div class="entry-info-bottom">${e.from||'—'}–${e.to||'—'} · GPS: ${e.gpsFrom||'—'}–${e.gpsTo||'—'}</div>
+      </div>
+      <div class="entry-hours">${e.ot||0}h</div>
+      <div class="entry-actions">
+        <button class="entry-action-btn edit" onclick="startEdit(${i})" title="Edit">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </button>
+        <button class="entry-action-btn delete" onclick="deleteEntry(${i})" title="Delete">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+      </div>
+    </div>`).join('');
+}
+
+function formatTime(t){if(!t)return'';const[h,m]=t.split(':');return h+'.'+m}
+function formatMonth(m){if(!m)return'';const d=new Date(m+'-01');return d.toLocaleDateString('en-US',{month:'short',year:'numeric'})}
+
+function saveToDrive(){
+  if(!scriptUrl){alert('Please set up your Script URL first (tap ⚙️).');toggleSettings();return}
+  if(!localEntries.length){alert('No entries to save.');return}
+  const name=document.getElementById('f-name').value.trim();
+  if(!name){alert('Please enter driver name first.');return}
+  const sorted=[...localEntries].sort((a,b)=>Number(a.day)-Number(b.day));
+  const payload={action:'savePDF',driverName:name,position:document.getElementById('f-position').value,month:document.getElementById('f-month').value,checkedBy:document.getElementById('f-checked').value,
+    entries:sorted.map((e,idx)=>({num:idx+1,day:e.day,car:e.car||'',from:e.from||'',to:e.to||'',ot:e.ot||'0',nature:e.nature||'',gpsFrom:e.gpsFrom||'',gpsTo:e.gpsTo||'',gpsOt:e.gpsOt||'0'}))
+  };
+  showStatus('loading','Generating PDF and saving to Google Drive...');
+  fetch(scriptUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
+  }).then(()=>{showStatus('success','✓ PDF saved to Google Drive (Overtime PDFs folder)');setTimeout(()=>hideStatus(),5000);
+  }).catch(err=>{showStatus('error','Failed to save. Check your internet connection.');});
+}
+
+function printSheet(){
+  const name=document.getElementById('f-name').value;
+  const position=document.getElementById('f-position').value;
+  const month=document.getElementById('f-month').value;
+  const checked=document.getElementById('f-checked').value;
+  document.getElementById('p-name').textContent=name;
+  document.getElementById('p-position').textContent=position;
+  document.getElementById('p-month').textContent=formatMonth(month);
+  const sorted=[...localEntries].sort((a,b)=>Number(a.day)-Number(b.day));
+  let rows='';let totalOT=0;let totalGpsOT=0;
+  sorted.forEach(function(entry,idx){
+    const ot=Number(entry.ot||0);const gpsOt=Number(entry.gpsOt||0);totalOT+=ot;totalGpsOT+=gpsOt;
+    rows+='<tr><td>'+(idx+1)+'</td><td>'+entry.day+'</td><td>'+(entry.car||'')+'</td><td>'+formatTime(entry.from)+'</td><td>'+formatTime(entry.to)+'</td><td>'+(ot||'')+'</td><td>'+(entry.nature||'')+'</td><td>'+formatTime(entry.gpsFrom)+'</td><td>'+formatTime(entry.gpsTo)+'</td><td>'+(gpsOt||'')+'</td><td>'+(checked||'')+'</td></tr>';
+  });
+  if(sorted.length>0){rows+='<tr class="total-row"><td colspan="5" style="text-align:right;font-weight:700">Total OT</td><td style="font-weight:700">'+totalOT+'h</td><td style="text-align:right;font-weight:700">Total GPS OT</td><td colspan="2"></td><td style="font-weight:700">'+totalGpsOT+'h</td><td></td></tr>';}
+  document.getElementById('p-tbody').innerHTML=rows;
+  const html=document.getElementById('print-sheet').outerHTML;
+  const win=window.open('','_blank');
+  if(!win){alert('Allow popups to print');return}
+  win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Overtime Sheet - '+name+'</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:"Inter",sans-serif;padding:12mm;font-size:11px}@page{size:A4 landscape;margin:10mm}.print-sheet{display:block}.sheet-header{text-align:center;margin-bottom:16px}.sheet-header h2{font-size:14px;font-weight:600;margin-bottom:2px}.sheet-header p{font-size:11px}.sheet-meta{display:flex;justify-content:space-between;margin-bottom:14px;font-size:11px}table{width:100%;border-collapse:collapse;font-size:10px}th,td{border:1px solid #000;padding:5px 7px;text-align:left}th{font-weight:600;background:#f0f0f0;font-size:9px;text-transform:uppercase}td{height:24px}.total-row td{font-weight:700;background:#f8f8f8}</style></head><body>'+html+'<script>setTimeout(function(){window.print()},400)<\/script></body></html>');
+  win.document.close();
+}
+
+['f-name','f-position','f-month','f-checked'].forEach(id=>{
+  document.getElementById(id).addEventListener('input',()=>saveLocal());
+});
+
+updateAutoDayDisplay();
+renderEntries();
+</script>
+</body>
+</html>
